@@ -29,12 +29,7 @@
       voice: use('dictation', (d) => !!d && typeof d.start === 'function'),
       save: use('downloads', (d) => !!d && typeof d.save === 'function'),
       video: null, // the artifact cannot call a video model: footage is made outside the page and dropped into the comparison
-      gate: {
-        title: ['登录 Claude 才能玩', 'Sign in to Claude to play'],
-        body: ['你说的每句话都由 Claude 现场搭建，用的是你自己的 Claude 账号，玩的时候会消耗一些用量。请先登录 claude.ai，再重新打开这个链接。', 'Everything you say here is built by Claude, on your own Claude account, so playing uses some of your usage. Sign in at claude.ai, then open this link again.'],
-        note: ['已经登录了还看到这条？说明这个窗口连不上 Claude 的 AI。', 'Already signed in and still seeing this? This window cannot reach Claude’s AI.'],
-        action: { label: ['登录 Claude', 'Sign in to Claude'], href: 'https://claude.ai/login' },
-      },
+      gate: null, // Claude is optional: signed out, or with the AI not allowed, the world still starts and the instant (local) commands work
       strings: {},
     };
   }
