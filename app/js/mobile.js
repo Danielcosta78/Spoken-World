@@ -36,13 +36,17 @@ html.m #spellText { font-size: 18px; }
 html.m #log { top: 52px; bottom: auto; left: 8px; width: min(280px, 60vw); max-height: 30vh; overflow: hidden; }
 html.m .pop { top: 52px; max-height: calc(100vh - 60px); }
 
-/* walking buttons */
-html.m #pad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); gap: 4px; }
+/* walking: a joystick in place of the four buttons */
+html.m #pad { grid-template-columns: 112px; grid-template-rows: 112px; gap: 0; }
+html.m #pad > button { display: none; }
+#joy { position: relative; width: 112px; height: 112px; border-radius: 50%; border: 1px solid var(--line); background: var(--ink-soft); touch-action: none; -webkit-tap-highlight-color: transparent; }
+#joy i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: rgba(242, 244, 247, .82); box-shadow: 0 2px 10px rgba(0, 0, 0, .4); pointer-events: none; }
+#joy.run i { background: var(--voice); }
 
 @media (orientation: landscape) and (max-height: 560px) {
   html.m #pad { left: max(8px, env(safe-area-inset-left)); right: auto; bottom: max(8px, env(safe-area-inset-bottom)); }
-  html.m #bar { left: calc(158px + env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); width: auto; transform: none; }
-  html.m #spell { left: calc(50% + 75px); width: calc(100% - 180px); }
+  html.m #bar { left: calc(128px + env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); width: auto; transform: none; }
+  html.m #spell { left: calc(50% + 60px); width: calc(100% - 150px); }
   html.m #director, html.m #outliner { top: 52px; right: 8px; bottom: 8px; width: min(320px, 48vw); max-height: none; z-index: 7; }
 }
 @media (orientation: portrait) {
@@ -51,6 +55,42 @@ html.m #pad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat
   html.m #director, html.m #outliner { top: 52px; left: 8px; right: 8px; bottom: calc(var(--bar-h, 100px) + 14px); width: auto; max-height: none; z-index: 7; }
 }`;
   document.head.appendChild(css);
+
+  /* the joystick: up/down walks, left/right turns (the further, the faster), dragged well past the top it runs */
+  const pad = document.getElementById('pad'), YX = window.YX, I = YX && YX.input;
+  if (pad && I) {
+    const joy = document.createElement('div'), knob = document.createElement('i');
+    joy.id = 'joy'; joy.appendChild(knob); pad.appendChild(joy);
+    const R = 40, DEAD = 0.18;
+    let id = null, turn = 0, last = 0, raf = 0;
+    const spin = (t) => { // the page only knows "turning or not", so the proportional turn is applied to the view here
+      const dt = Math.min(0.05, (t - last) / 1000); last = t;
+      if (turn && !(YX.cine && YX.cine.active) && !document.body.classList.contains('title')) YX.world.player.yaw -= turn * 1.9 * dt;
+      raf = requestAnimationFrame(spin);
+    };
+    const move = (e) => {
+      const r = joy.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const len = Math.hypot(dx, dy), k = len > R ? R / len : 1, x = (dx * k) / R, y = (dy * k) / R;
+      knob.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)';
+      I.f = y < -0.35 ? 1 : 0; I.b = y > 0.35 ? 1 : 0;
+      I.run = I.f && -dy > R * 1.7 ? 1 : 0; joy.classList.toggle('run', !!I.run);
+      turn = Math.abs(x) > DEAD ? Math.sign(x) * (Math.abs(x) - DEAD) / (1 - DEAD) : 0;
+    };
+    const end = (e) => {
+      if (id === null || (e && e.pointerId !== undefined && e.pointerId !== id)) return;
+      id = null; turn = 0; I.f = I.b = I.run = 0; cancelAnimationFrame(raf);
+      knob.style.transform = ''; joy.classList.remove('run');
+    };
+    joy.addEventListener('pointerdown', (e) => {
+      if (id !== null) return; e.preventDefault(); id = e.pointerId;
+      try { joy.setPointerCapture(id); } catch (x) {}
+      last = performance.now(); raf = requestAnimationFrame(spin); move(e);
+    });
+    joy.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) joy.addEventListener(ev, end);
+    window.addEventListener('blur', () => end());
+    document.addEventListener('visibilitychange', () => end());
+  }
 
   // the page's placeholder talks about Space and Tab: reword it each time ui.js sets it
   const cmd = document.getElementById('cmd');
