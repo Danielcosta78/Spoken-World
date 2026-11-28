@@ -94,8 +94,8 @@ and the `Permissions-Policy: microphone=(self)` header.
 
 `app/` on its own is a complete page that takes its model, speech-to-text and file saving from the Claude
 artifact runtime (`window.claude.use(...)`, wrapped in `app/js/host.js`). Published as an artifact from
-Claude, it needs no API key: each viewer has to be signed in to Claude (the page says so if they are not)
-and plays on their own Claude usage. The video model is not available
+Claude, it needs no API key. Claude is optional: without it the world still starts and the built-in
+commands work. Viewers signed in to Claude get the AI too, on their own Claude usage. The video model is not available
 there, so "Make it real" exports the clip for you to take elsewhere.
 
 ## Cost
