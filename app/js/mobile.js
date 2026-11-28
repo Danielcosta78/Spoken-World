@@ -43,6 +43,15 @@ html.m #pad > button { display: none; }
 #joy i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: rgba(242, 244, 247, .82); box-shadow: 0 2px 10px rgba(0, 0, 0, .4); pointer-events: none; }
 #joy.run i { background: var(--voice); }
 
+/* the menu opens above every panel, and every panel has its own way out */
+html.m #top { z-index: 9; }
+html.m .mClose { position: sticky; top: 0; z-index: 5; flex: none; align-self: flex-end; min-width: 44px; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: #1b2029; font-size: 13px; }
+html.m #cmpX kbd { display: none; }
+#mNote { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(6, 8, 12, .6); }
+#mNote > div { width: min(420px, 100%); max-height: 100%; overflow-y: auto; padding: 18px; border-radius: 12px; background: #f6f7f9; color: #0a0d12; font: 400 14px/1.5 var(--f-ui); }
+#mNote p { margin: 0 0 14px; }
+#mNote button { width: 100%; min-height: 44px; border: 0; border-radius: 8px; background: var(--voice); color: #0a0d12; font-weight: 600; }
+
 @media (orientation: landscape) and (max-height: 560px) {
   html.m #pad { left: max(8px, env(safe-area-inset-left)); right: auto; bottom: max(8px, env(safe-area-inset-bottom)); }
   html.m #bar { left: calc(128px + env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); width: auto; transform: none; }
@@ -108,4 +117,59 @@ html.m #pad > button { display: none; }
   // choosing a tool, or touching anywhere else, closes the menu
   tools.addEventListener('click', () => set(false));
   document.addEventListener('pointerdown', (e) => { if (!top.contains(e.target)) set(false); }, true);
+
+  const make = (tag, props) => Object.assign(document.createElement(tag), props);
+  const say = (en, zh) => (YX && YX.lang === 'zh' ? zh : en);
+
+  /* a close button on each panel. It presses the control that opened the panel, so the page's own state stays right */
+  for (const [panel, opener] of [['director', 'bDir'], ['outliner', 'bOut'], ['popSet', 'bSet'], ['popHelp', 'bHelp'], ['popTime', 'timepill']]) {
+    const el = document.getElementById(panel), by = document.getElementById(opener);
+    if (!el || !by) continue;
+    const x = make('button', { type: 'button', className: 'mClose', textContent: '✕' });
+    x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', (e) => { e.stopPropagation(); if (el.classList.contains('on')) by.click(); });
+    el.insertBefore(x, el.firstChild);
+  }
+
+  const item = (id, text, run) => {
+    const b = make('button', { type: 'button', id, className: 'tbtn glass', textContent: text });
+    b.addEventListener('click', run); tools.appendChild(b); return b;
+  };
+
+  /* back to the title card: the page starts again, after the world is saved */
+  item('mHome', say('Main menu', '主菜单'), () => {
+    if (document.querySelector('#clipList .scard') && !window.confirm(say('Recorded clips that you did not save will be lost. Go to the main menu?', '没有保存的片子会丢失。回到主菜单吗？'))) return;
+    try { YX.onChange(); } catch (e) {}
+    location.reload();
+  });
+
+  /* connect to Claude. The page can only reach Claude through the artifact runtime (host.js); anywhere else it says so */
+  const note = (text) => {
+    const old = document.getElementById('mNote'); if (old) old.remove();
+    const wrap = make('div', { id: 'mNote' }), card = make('div'), ok = make('button', { type: 'button', textContent: say('Close', '关闭') });
+    wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
+    ok.addEventListener('click', () => wrap.remove());
+    card.append(make('p', { textContent: text }), ok); wrap.appendChild(card); document.body.appendChild(wrap);
+  };
+  const H = YX && YX.host;
+  if (H && H.name === 'claude') {
+    let busy = false;
+    const connect = async (e) => {
+      if (e) e.stopPropagation();
+      if (busy) return; busy = true;
+      try {
+        const ai = await H.ai;
+        if (!ai) { note(say('Claude cannot be reached from here. It only works when the game is opened as a Claude artifact, signed in to Claude. On any other address, such as GitHub Pages, you can keep playing with the instant commands.', '这里连不上 Claude。只有以 Claude artifact 打开游戏并登录 Claude 才可以。在其他网址（例如 GitHub Pages）仍可用当场生效的指令继续玩。')); return; }
+        note(say('Connecting to Claude… If it asks for permission, allow it. This uses a little of your Claude usage.', '正在连接 Claude… 如果请求授权，请允许。会消耗少量用量。'));
+        await ai(say('Reply with just: ok', '只回复两个字：就绪'), { modelTier: 'quick' });
+        YX.mind.setSample(ai);
+        note(say('Claude is connected.', 'Claude 已连接。'));
+      } catch (err) {
+        note(say('Could not connect to Claude', '连接 Claude 失败') + (err && err.code ? ' (' + err.code + ')' : '') + '.');
+      } finally { busy = false; }
+    };
+    item('mClaude', say('Connect Claude', '连接 Claude'), connect);
+    const intro = document.getElementById('tLang'); // the same button on the title card, which is the main menu
+    if (intro) { const b = make('button', { type: 'button', textContent: say('Connect Claude', '连接 Claude') }); b.addEventListener('click', connect); intro.appendChild(b); }
+  }
 })();
