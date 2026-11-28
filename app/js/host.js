@@ -38,4 +38,5 @@
   H.name = H.name || 'custom'; H.strings = H.strings || {}; if (H.gate === undefined) H.gate = null; if (H.video === undefined) H.video = null; if (H.access === undefined) H.access = null;
   for (const k of ['ai', 'voice', 'save']) H[k] = Promise.resolve(H[k] == null ? null : H[k]).catch(() => null);
   if (H.video && typeof H.video.makeReal === 'function') YX.hooks.makeReal = H.video.makeReal;
+  if (window.document && document.head) { const m = document.createElement('script'); m.src = 'js/mobile.js'; document.head.appendChild(m); } // touch-screen layout
 })();
