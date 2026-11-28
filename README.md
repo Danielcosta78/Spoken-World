@@ -1,11 +1,10 @@
-PLAY- https://danielcosta78.github.io/Spoken-World/app/
 <h1 align="center">Spoken World</h1>
 
 <p align="center"><b>Say it, and the world changes.</b><br>
 A real-time 3D world you shape by talking to it, running in your browser.</p>
 
 <p align="center">
-  <a href="https://spoken-world.vercel.app"><b>Try it</b></a> &nbsp;·&nbsp;
+  <a href="https://danielcosta78.github.io/Spoken-World/app/"><b>Try it</b></a> &nbsp;·&nbsp;
   <a href="#ways-to-run-it">Run it yourself</a> &nbsp;·&nbsp;
   <a href="#cost">Cost</a>
 </p>
